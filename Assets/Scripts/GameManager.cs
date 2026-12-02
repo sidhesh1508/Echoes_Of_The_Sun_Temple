@@ -1,53 +1,80 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using TMPro;
+using System.Collections;
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
     public bool HasKey { get; private set; }
-    public bool HasRelic { get; private set; }
+    public bool HasStatue { get; private set; }
+    public bool HasRelic => HasStatue;
+    public bool PuzzleSolved { get; private set; }
 
     private bool gameEnded;
     private string endMessage = "";
+
+    [SerializeField] private TMP_Text navigationMessageText;
     private string statusMessage =
-        "Find the key, take the relic, then reach the exit.";
+        "Find the Sun Statue, then return to the starting gate.";
+    [SerializeField] private GameObject endPanel;
+    [SerializeField] private TMP_Text endMessageText;
 
     private void Awake()
     {
         Instance = this;
         Time.timeScale = 1f;
     }
-
+    private void Start()
+    {
+        if (navigationMessageText != null)
+            navigationMessageText.text = statusMessage;
+    }
     public void CollectKey()
     {
         HasKey = true;
-        statusMessage = "Key found. Now find the Sun Relic!";
     }
 
+    public void MarkPuzzleSolved()
+    {
+        PuzzleSolved = true;
+        statusMessage = "Puzzle solved! Take the statue and return to the entrance.";
+    }
+
+    public bool CollectStatue()
+    {
+        HasStatue = true;
+        statusMessage = "Statue collected! Return to the starting gate!";
+
+        if (navigationMessageText != null)
+            navigationMessageText.text = statusMessage;
+
+        return true;
+    }
     public bool CollectRelic()
     {
-        if (!HasKey)
-        {
-            statusMessage = "Find the key before taking the relic.";
-            return false;
-        }
-
-        HasRelic = true;
-        statusMessage = "Relic collected. Reach the exit!";
-        return true;
+        return CollectStatue();
     }
 
     public void TryEscape()
     {
-        if (HasRelic)
+        if (HasStatue)
+        {
             WinGame();
+        }
         else
-            statusMessage = "You need the Sun Relic before escaping.";
+        {
+            statusMessage = "Find the Sun Statue before returning!";
+
+            if (navigationMessageText != null)
+                navigationMessageText.text = statusMessage;
+        }
     }
 
     public void WinGame()
     {
-        EndGame("YOU ESCAPED THE TEMPLE!");
+        EndGame("STATUE SECURED! YOU RETURNED TO THE START!");
     }
 
     public void LoseGame()
@@ -65,25 +92,23 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 0f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+
+        if (endMessageText != null)
+            endMessageText.text = message;
+
+        if (endPanel != null)
+            endPanel.SetActive(true);
     }
 
-    private void OnGUI()
+    public void BackToMenu()
     {
-        GUIStyle style = new GUIStyle(GUI.skin.box);
-        style.fontSize = gameEnded ? 28 : 18;
-        style.alignment = TextAnchor.MiddleCenter;
+        Time.timeScale = 1f;
+        StartCoroutine(ReloadSceneAfterClick());
+    }
 
-        if (gameEnded)
-        {
-            GUI.Box(
-                new Rect(Screen.width / 2 - 220, Screen.height / 2 - 60, 440, 120),
-                endMessage + "\nStop and replay to try again.",
-                style
-            );
-        }
-        else
-        {
-            GUI.Box(new Rect(20, 20, 520, 50), statusMessage, style);
-        }
+    private IEnumerator ReloadSceneAfterClick()
+    {
+        yield return null; // Let Unity finish the button click first.
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 }

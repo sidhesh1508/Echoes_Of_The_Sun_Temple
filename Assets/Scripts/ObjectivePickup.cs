@@ -1,32 +1,65 @@
+using TMPro;
 using UnityEngine;
+
 public class ObjectivePickup : MonoBehaviour
 {
     public enum PickupType
     {
         Key,
-        Relic
+        Statue
     }
 
-    [SerializeField] private PickupType pickupType;
-    [SerializeField] private Transform player;
-    [SerializeField] private float pickupDistance = 1.5f;
+    [SerializeField] private PickupType pickupType = PickupType.Statue;
+    [SerializeField] private TMP_Text objectiveMessage;
 
-    private void Update()
+    private bool collected;
+
+    private void OnTriggerEnter(Collider other)
     {
-        if (player == null || GameManager.Instance == null)
+        Debug.Log("Pickup trigger touched by: " + other.name);
+
+        if (collected)
             return;
 
-        if (Vector3.Distance(transform.position, player.position) > pickupDistance)
+        // Accept the Player object or one of its child colliders.
+        bool isPlayer = other.CompareTag("Player") ||
+                        other.transform.root.CompareTag("Player");
+
+        if (!isPlayer)
+        {
+            Debug.Log("Ignored non-player: " + other.name);
             return;
+        }
+
+        if (GameManager.Instance == null)
+        {
+            Debug.LogError("No active GameManager found.");
+            return;
+        }
 
         if (pickupType == PickupType.Key)
         {
             GameManager.Instance.CollectKey();
+            collected = true;
             Destroy(gameObject);
+            return;
         }
-        else if (GameManager.Instance.CollectRelic())
+
+        if (!GameManager.Instance.CollectStatue())
+            return;
+
+        if (objectiveMessage != null)
         {
-            Destroy(gameObject);
+            objectiveMessage.text =
+                "Statue collected! Return to the starting gate!";
+            objectiveMessage.gameObject.SetActive(true);
         }
+        else
+        {
+            Debug.LogWarning("ObjectiveMessage is not assigned.");
+        }
+
+        collected = true;
+        Destroy(gameObject);
     }
 }
