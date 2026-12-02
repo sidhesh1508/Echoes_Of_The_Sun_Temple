@@ -1,18 +1,16 @@
 using UnityEngine;
 
-public class EnemyTouchPlayer : MonoBehaviour
+public class EnemyTouch : MonoBehaviour
 {
-    [SerializeField] private Transform player;
-    [SerializeField] private float touchDistance = 1.1f;
-
-    private void Update()
+    private void OnTriggerEnter(Collider other)
     {
-        if (player == null || GameManager.Instance == null)
+        bool isPlayer = other.CompareTag("Player") ||
+                        other.transform.root.CompareTag("Player");
+
+        if (!isPlayer)
             return;
 
-        if (Vector3.Distance(transform.position, player.position) <= touchDistance)
-        {
+        if (GameManager.Instance != null)
             GameManager.Instance.LoseGame();
-        }
     }
 }
